@@ -57,3 +57,9 @@
   - predavanja:
     [merjenje časa](predavanja/12-merjenje-casa/merjenje-casa.md)
   - vaje: [posredovanje sporočil](vaje/07-posredovanje-sporocil/Posredovanje-sporocil.md)
+
+- Teden 09:
+  - predavanja:
+    [modeli porazdeljenih sistemov](predavanja/13-modeli-porazdeljenih-sistemov/modeli-porazdeljenih-sistemov.md),
+    [replikacija podatkov in verižna replikacija](predavanja/14-replikacija-1/replikacija-1.md)
+  - vaje: [grpc](vaje/08-grpc/Grpc.md)
