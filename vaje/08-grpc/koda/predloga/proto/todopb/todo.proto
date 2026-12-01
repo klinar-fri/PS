@@ -33,4 +33,5 @@ service CRUD {
     rpc Read(Todo) returns (TodoStorage);
     rpc Update(Todo) returns (google.protobuf.Empty);
     rpc Delete(Todo) returns (google.protobuf.Empty);
+    rpc ReadALL(google.protobuf.Empty) returns (stream Todo);
 }

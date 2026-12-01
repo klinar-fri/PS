@@ -11,6 +11,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"time"
 
 	"todo/proto/todopb"
@@ -19,6 +20,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func main() {
@@ -46,6 +48,7 @@ func main() {
 	// pripravimo strukture, ki jih uporabljamo kot argumente pri klicu oddaljenih metod
 	lecturesCreate := todopb.Todo{Task: "predavanja", Completed: false}
 	lecturesUpdate := todopb.Todo{Task: "predavanja", Completed: true}
+	homeworkCreate := todopb.Todo{Task: "domača naloga", Completed: true} // dodamo domačo nalogo
 	practicals := todopb.Todo{Task: "vaje", Completed: false}
 	readAll := todopb.Todo{Task: "", Completed: false}
 
@@ -101,11 +104,27 @@ func main() {
 		panic(fmt.Sprintf("pričakovali smo napako NotFound, dobili pa: %v", err))
 	}
 
-	// preberemo vse zapise
-	fmt.Print("8. Read *: ")
-	if response, err := grpcClient.Read(contextCRUD, &readAll); err == nil {
-		fmt.Println(response.Todos, ": done")
+	fmt.Print("8. Create: ")
+	if _, err := grpcClient.Create(contextCRUD, &homeworkCreate); err != nil {
+		panic(err)
+	}
+	fmt.Println("done")
+	// preberemo vse zapise prek toka
+	fmt.Println("9. Read *:")
+	if stream, err := grpcClient.ReadAll(contextCRUD, &emptypb.Empty{}); err == nil {
+		for {
+			todo, err := stream.Recv()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				panic(err)
+			}
+			fmt.Println(todo)
+		}
 	} else {
 		panic(err)
 	}
+	fmt.Println("done")
+
 }

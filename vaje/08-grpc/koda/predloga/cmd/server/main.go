@@ -115,3 +115,17 @@ func (s *serverCRUD) Delete(ctx context.Context, in *todopb.Todo) (*emptypb.Empt
 	err := s.todoStore.Delete(&storage.Todo{Task: in.Task, Completed: in.Completed}, &ret)
 	return &emptypb.Empty{}, toStatus(err)
 }
+
+func (s *serverCRUD) ReadAll(e *emptypb.Empty, stream grpc.ServerStreamingServer[todopb.Todo]) error {
+	dict := make(map[string](storage.Todo))
+	if err := s.todoStore.Read(&storage.Todo{}, &dict); err != nil {
+		return err
+	}
+	for _, todo := range dict {
+		todoPb := &todopb.Todo{Task: todo.Task, Completed: todo.Completed}
+		if err := stream.Send(todoPb); err != nil {
+			return err
+		}
+	}
+	return nil
+}

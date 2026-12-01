@@ -20,10 +20,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CRUD_Create_FullMethodName = "/todo.CRUD/Create"
-	CRUD_Read_FullMethodName   = "/todo.CRUD/Read"
-	CRUD_Update_FullMethodName = "/todo.CRUD/Update"
-	CRUD_Delete_FullMethodName = "/todo.CRUD/Delete"
+	CRUD_Create_FullMethodName  = "/todo.CRUD/Create"
+	CRUD_Read_FullMethodName    = "/todo.CRUD/Read"
+	CRUD_Update_FullMethodName  = "/todo.CRUD/Update"
+	CRUD_Delete_FullMethodName  = "/todo.CRUD/Delete"
+	CRUD_ReadAll_FullMethodName = "/todo.CRUD/ReadAll"
 )
 
 // CRUDClient is the client API for CRUD service.
@@ -34,6 +35,7 @@ type CRUDClient interface {
 	Read(ctx context.Context, in *Todo, opts ...grpc.CallOption) (*TodoStorage, error)
 	Update(ctx context.Context, in *Todo, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	Delete(ctx context.Context, in *Todo, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ReadAll(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Todo], error)
 }
 
 type cRUDClient struct {
@@ -84,6 +86,25 @@ func (c *cRUDClient) Delete(ctx context.Context, in *Todo, opts ...grpc.CallOpti
 	return out, nil
 }
 
+func (c *cRUDClient) ReadAll(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Todo], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &CRUD_ServiceDesc.Streams[0], CRUD_ReadAll_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[emptypb.Empty, Todo]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CRUD_ReadAllClient = grpc.ServerStreamingClient[Todo]
+
 // CRUDServer is the server API for CRUD service.
 // All implementations must embed UnimplementedCRUDServer
 // for forward compatibility.
@@ -92,6 +113,7 @@ type CRUDServer interface {
 	Read(context.Context, *Todo) (*TodoStorage, error)
 	Update(context.Context, *Todo) (*emptypb.Empty, error)
 	Delete(context.Context, *Todo) (*emptypb.Empty, error)
+	ReadAll(*emptypb.Empty, grpc.ServerStreamingServer[Todo]) error
 	mustEmbedUnimplementedCRUDServer()
 }
 
@@ -113,6 +135,9 @@ func (UnimplementedCRUDServer) Update(context.Context, *Todo) (*emptypb.Empty, e
 }
 func (UnimplementedCRUDServer) Delete(context.Context, *Todo) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Delete not implemented")
+}
+func (UnimplementedCRUDServer) ReadAll(*emptypb.Empty, grpc.ServerStreamingServer[Todo]) error {
+	return status.Error(codes.Unimplemented, "method ReadAll not implemented")
 }
 func (UnimplementedCRUDServer) mustEmbedUnimplementedCRUDServer() {}
 func (UnimplementedCRUDServer) testEmbeddedByValue()              {}
@@ -207,6 +232,17 @@ func _CRUD_Delete_Handler(srv interface{}, ctx context.Context, dec func(interfa
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CRUD_ReadAll_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(emptypb.Empty)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CRUDServer).ReadAll(m, &grpc.GenericServerStream[emptypb.Empty, Todo]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CRUD_ReadAllServer = grpc.ServerStreamingServer[Todo]
+
 // CRUD_ServiceDesc is the grpc.ServiceDesc for CRUD service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -231,6 +267,12 @@ var CRUD_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CRUD_Delete_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ReadAll",
+			Handler:       _CRUD_ReadAll_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "todo.proto",
 }
