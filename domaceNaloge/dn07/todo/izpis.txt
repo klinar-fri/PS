@@ -1,0 +1,150 @@
+IZPIS:
+
+strežnik:
+------------------------
+$ go run main.go 
+    gRPC server listening at LAPTOP-RGCEE8B3:9876
+
+$ go run main.go
+odjemalec 1: (generira akcije)
+------------------------------------------------
+    gRPC client connecting to localhost:9876
+    Subscribed succesfully!:
+    1. Create: done
+    2. Read 1: 
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+    [Task:"predavanja"] : done
+    3. Create: 
+    ------
+    EVENT: create: Task:"vaje"
+    ------
+    done
+    4. Read *: 
+    ------
+    EVENT: read: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read: Task:"vaje"
+    ------
+
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+    [Task:"domača naloga" Completed:true Task:"vaje" Task:"predavanja"] : done
+    5. Update: 
+    ------
+    EVENT: update: Task:"predavanja" Completed:true
+    ------
+    done
+    6. Delete: 
+    ------
+    EVENT: delete: Task:"vaje"
+    ------
+    done
+    7. Delete (neobstoječ zapis): not found : done
+    8. Create: 
+    ------
+    EVENT: create: Task:"domača naloga" Completed:true
+    ------
+    done
+    9. Read *:
+    Task:"domača naloga" Completed:true
+    Task:"predavanja" Completed:true
+    done
+
+    ------
+    EVENT: read all: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read all: Task:"predavanja" Completed:true
+    ------
+
+$ go run main.go -g=0
+odjemalec 2: (ne generira akcij, izpis za 2x pognan odjemalec 1)
+------------------------------------------------
+    gRPC client connecting to localhost:9876
+    Subscribed succesfully!:
+
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+
+    ------
+    EVENT: create: Task:"vaje"
+    ------
+
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+
+    ------
+    EVENT: read: Task:"vaje"
+    ------
+
+    ------
+    EVENT: update: Task:"predavanja" Completed:true
+    ------
+
+    ------
+    EVENT: delete: Task:"vaje"
+    ------
+
+    ------
+    EVENT: create: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read all: Task:"predavanja" Completed:true
+    ------
+
+    ------
+    EVENT: read all: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: create: Task:"predavanja"
+    ------
+
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+
+    ------
+    EVENT: create: Task:"vaje"
+    ------
+
+    ------
+    EVENT: read: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read: Task:"vaje"
+    ------
+
+    ------
+    EVENT: read: Task:"predavanja"
+    ------
+
+    ------
+    EVENT: update: Task:"predavanja" Completed:true
+    ------
+
+    ------
+    EVENT: delete: Task:"vaje"
+    ------
+
+    ------
+    EVENT: create: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read all: Task:"domača naloga" Completed:true
+    ------
+
+    ------
+    EVENT: read all: Task:"predavanja" Completed:true
+    ------

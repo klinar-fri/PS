@@ -137,7 +137,7 @@ func zazeniAkcije(grpcClient todopb.CRUDClient, cancelSub context.CancelFunc){
 			if err != nil {
 				panic(err)
 			}
-			fmt.Printf("\t--%v\n", todo)
+			fmt.Printf("%v\n", todo)
 		}
 	} else {
 		panic(err)
@@ -146,10 +146,20 @@ func zazeniAkcije(grpcClient todopb.CRUDClient, cancelSub context.CancelFunc){
 	cancel()
 }
 
+
+/*
+Dodal sem še zastavico g (za generacijo akcij),
+ki je privzeto nastavljena na 1, torej generira akcije.
+Če pa želimo le poslušati akcije na strežniku, pa
+nastavimo -g=0, da smo samo naročeni, akcij pa ne generiramo.
+
+*/
+
 func main() {
 	// preberemo argumente iz ukazne vrstice
 	sPtr := flag.String("s", "localhost", "server name")
 	pPtr := flag.Int("p", 9876, "port number")
+	generirajAkcije := flag.Int("g", 1, "generate actions")
 	flag.Parse()
 
 	// vzpostavimo povezavo s strežnikom
@@ -161,8 +171,6 @@ func main() {
 	}
 	defer conn.Close()
 
-
-
 	// izvajalno okolje za Subscribe
 	contextCRUDSub, cancelSub := context.WithCancel(context.Background())
 	defer cancelSub()
@@ -170,11 +178,11 @@ func main() {
 	// vzpostavimo vmesnik gRPC
 	grpcClient := todopb.NewCRUDClient(conn)
 
+	if(*generirajAkcije == 1){
+		go zazeniAkcije(grpcClient, cancelSub)
+	}
 
-	go zazeniAkcije(grpcClient, cancelSub)
-
-	fmt.Println("SUBSCRIBE :")
-	// fmt.Println("subscribed succesfully!")
+	fmt.Println("Subscribed succesfully!:")
 	if stream, err := grpcClient.Subscribe(contextCRUDSub, &emptypb.Empty{}); err == nil {
 		for {
 			todoEvent, err := stream.Recv()
@@ -187,7 +195,7 @@ func main() {
 			if(err != nil){
 				panic(err)
 			}
-			fmt.Printf("%v: %s\n", todoEvent.T, todoEvent.Action)
+			fmt.Printf("\n------\nEVENT: %s: %v\n------\n",  todoEvent.Action, todoEvent.T)
 		}
 	} else {
 		panic(err)
